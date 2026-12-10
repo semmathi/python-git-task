@@ -1,0 +1,40 @@
+CREATE DATABASE IF NOT EXISTS online_banking
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE online_banking;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS accounts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  account_number VARCHAR(20) NOT NULL UNIQUE,
+  account_type ENUM('SAVINGS') NOT NULL DEFAULT 'SAVINGS',
+  balance DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  status ENUM('ACTIVE','FROZEN') NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_accounts_user FOREIGN KEY (user_id) REFERENCES users(id),
+  CONSTRAINT chk_account_balance CHECK (balance >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  reference_no VARCHAR(40) NOT NULL UNIQUE,
+  account_id BIGINT UNSIGNED NOT NULL,
+  related_account_id BIGINT UNSIGNED NULL,
+  transaction_type ENUM('DEPOSIT','WITHDRAWAL','TRANSFER_IN','TRANSFER_OUT','BILL_PAYMENT') NOT NULL,
+  amount DECIMAL(14,2) NOT NULL,
+  balance_after DECIMAL(14,2) NOT NULL,
+  description VARCHAR(255) NOT NULL,
+  status ENUM('SUCCESS') NOT NULL DEFAULT 'SUCCESS',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_transactions_account FOREIGN KEY (account_id) REFERENCES accounts(id),
+  CONSTRAINT fk_transactions_related FOREIGN KEY (related_account_id) REFERENCES accounts(id),
+  INDEX idx_transactions_account_date (account_id, created_at)
+) ENGINE=InnoDB;
